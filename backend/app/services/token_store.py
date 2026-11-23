@@ -17,3 +17,6 @@ def get_token(session_id):
 
 def update_token(session_id, token_info):
     _sessions[session_id] = token_info        # used when a token is refreshed
+
+def delete_session(session_id):
+    _sessions.pop(session_id, None)

@@ -9,8 +9,13 @@ from app.models.recommendation import (
     RecommendationResponse,
 )
 from app.services.mood_interpretation import interpret_mood
-from app.services.recommender import DatasetUnavailableError, get_dataset_tracks, recommend_tracks
+from app.services.recommender import (
+    DatasetUnavailableError,
+    get_dataset_tracks,
+    recommend_tracks,
+)
 from app.utils.dependencies import get_optional_spotify_client
+
 
 router = APIRouter(
     tags=["Recommendations"],
@@ -36,7 +41,7 @@ def create_recommendations(
         )
 
     # What the songs should sound like, from the word lists and, if the
-    # frontend's AI read the description, its vibe too
+    # frontend's AI read the description, its vibe too.
     mood = interpret_mood(request.mood, request.vibe)
 
     try:
@@ -61,6 +66,18 @@ def create_recommendations(
             detail="The song dataset isn't downloaded. See 'Download the dataset' in the README.",
         )
 
+    if len(recommendations) == 0:
+        mood.notes.append(
+            "No songs matched all of your requested preferences. "
+            "Try using fewer filters or a broader mood description."
+        )
+
+    elif len(recommendations) < request.limit:
+        mood.notes.append(
+            f"Only {len(recommendations)} songs matched your request. "
+            "Try removing some filters for more results."
+        )
+
     return RecommendationResponse(
         mood=request.mood,
         mood_terms=mood.mood_terms,
@@ -81,7 +98,9 @@ def more_recommendations(
 ):
     """New songs for the same description that aren't in the playlist yet, e.g.
     to replace songs the user removed. Send the same mood and vibe as the
-    /recommendations request."""
+    /recommendations request.
+    """
+
     filters = request.filters
     mood = interpret_mood(request.mood, request.vibe)
 
@@ -114,4 +133,6 @@ def more_recommendations(
             detail="The song dataset isn't downloaded. See 'Download the dataset' in the README.",
         )
 
-    return MoreRecommendationsResponse(recommendations=recommendations)
+    return MoreRecommendationsResponse(
+        recommendations=recommendations
+    )
